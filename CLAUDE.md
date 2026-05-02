@@ -65,13 +65,14 @@ src/app/
 
 ### OAuth Flow
 
+**Always use v2 endpoints** — never fall back to v1. All token operations (exchange, refresh) must use the v2 API.
+
 1. `GET /api/auth/clover` → redirects to Clover authorization page
 2. Clover redirects to `GET /api/auth/callback?code=...&merchant_id=...`
    - Also handles marketplace installs that redirect to `/?code=...` via `src/proxy.ts`
-3. Callback tries **v1 endpoint** first (`GET /oauth/token?...` on `CLOVER_OAUTH_BASE`) — sandbox requires this
-4. Falls back to **v2 endpoint** (`POST /oauth/v2/token` on `CLOVER_API_BASE`) if v1 fails
-5. Token stored in session cookie, redirect to `/dashboard`
-6. `POST /api/auth/refresh` uses the stored `refresh_token` to silently obtain a new access token via `POST CLOVER_API_BASE/oauth/v2/refresh` — no redirect needed
+3. Callback exchanges code using **v2 endpoint only**: `POST /oauth/v2/token` on `CLOVER_API_BASE`
+4. Token stored in session cookie, redirect to `/dashboard`
+5. `POST /api/auth/refresh` uses the stored `refresh_token` to silently obtain a new access token via `POST CLOVER_API_BASE/oauth/v2/refresh` — no redirect needed
 
 `merchant_id` comes from both the callback query param and the token response body — the code uses `token.merchant_id ?? queryParam ?? ""`.
 
@@ -125,6 +126,6 @@ Register `http://localhost:3000/api/auth/callback` as the redirect URI in the Cl
 - All prices are in **cents** (integers). Display with `formatCurrency()` from `src/lib/clover/format.ts`.
 - Tax rates use basis points (8000 = 8%).
 - `?expand=payments` requires **PAYMENTS_R** permission in the app's Clover Developer Dashboard settings.
-- The Clover sandbox uses the **v1 token endpoint** (GET with query params), not the v2 POST endpoint.
+- Always use **v2 endpoints** for all Clover authentication and resource access (`/oauth/v2/token`, `/oauth/v2/refresh`). Never use v1 endpoints.
 - Refresh tokens are **single-use** — save the new refresh token returned on each refresh call.
 - For documentation, use context7 MCP with library ID `/websites/clover_dev`.

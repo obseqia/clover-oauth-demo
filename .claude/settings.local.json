@@ -1,0 +1,12 @@
+{
+  "permissions": {
+    "allow": [
+      "mcp__MCP_DOCKER__browser_navigate",
+      "mcp__MCP_DOCKER__browser_take_screenshot",
+      "Bash(pkill -f \"next dev\")",
+      "WebFetch(domain:docs.clover.com)",
+      "WebFetch(domain:api.anthropic.com)",
+      "Bash(gunzip -c \"/Users/rbresler/.claude/projects/-Users-rbresler-develop-obseqia-trials-clover-oauth-demo/75cc25c5-afef-40b6-8435-699bac2adf7c/tool-results/webfetch-1777752026037-r0k8xx.bin\")"
+    ]
+  }
+}

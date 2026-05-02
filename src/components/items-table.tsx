@@ -60,9 +60,9 @@ export function ItemsTable({ items }: { items: CloverItem[] }) {
               </div>
               <div className="px-4 py-3.5 flex items-center justify-center">
                 {item.hidden ? (
-                  <Badge variant="secondary">Oculto</Badge>
+                  <Badge variant="neutral">Oculto</Badge>
                 ) : (
-                  <Badge variant="default">Disponible</Badge>
+                  <Badge variant="success">Disponible</Badge>
                 )}
               </div>
             </div>
