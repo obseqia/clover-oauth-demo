@@ -1,24 +1,35 @@
 import { z } from "zod";
-import { getSession } from "./session";
+import { getSession, refreshTokens } from "./session";
 
 export async function cloverFetch<T>(
   path: string,
   options: RequestInit = {},
   schema: z.ZodSchema<T>
 ): Promise<T> {
-  const session = await getSession();
+  let session = await getSession();
   if (!session) throw new Error("Not authenticated");
 
-  const baseUrl = process.env.CLOVER_API_BASE;
-  const res = await fetch(`${baseUrl}${path}`, {
-    ...options,
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${session.accessToken}`,
-      ...options.headers,
-    },
-    cache: "no-store",
-  });
+  const doFetch = (token: string) =>
+    fetch(`${process.env.CLOVER_API_BASE}${path}`, {
+      ...options,
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+        ...options.headers,
+      },
+      cache: "no-store",
+    });
+
+  let res = await doFetch(session.accessToken);
+
+  if (res.status === 401 && session.refreshToken) {
+    try {
+      session = await refreshTokens();
+      res = await doFetch(session.accessToken);
+    } catch {
+      // refresh failed — fall through to error below
+    }
+  }
 
   if (!res.ok) {
     const text = await res.text();
@@ -34,20 +45,31 @@ export async function cloverCheckoutFetch<T>(
   body: unknown,
   schema: z.ZodSchema<T>
 ): Promise<T> {
-  const session = await getSession();
+  let session = await getSession();
   if (!session) throw new Error("Not authenticated");
 
-  const baseUrl = process.env.CLOVER_CHECKOUT_BASE;
-  const res = await fetch(`${baseUrl}${path}`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${session.accessToken}`,
-      "X-Clover-Merchant-Id": session.merchantId,
-    },
-    body: JSON.stringify(body),
-    cache: "no-store",
-  });
+  const doFetch = (token: string, merchantId: string) =>
+    fetch(`${process.env.CLOVER_CHECKOUT_BASE}${path}`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+        "X-Clover-Merchant-Id": merchantId,
+      },
+      body: JSON.stringify(body),
+      cache: "no-store",
+    });
+
+  let res = await doFetch(session.accessToken, session.merchantId);
+
+  if (res.status === 401 && session.refreshToken) {
+    try {
+      session = await refreshTokens();
+      res = await doFetch(session.accessToken, session.merchantId);
+    } catch {
+      // refresh failed — fall through to error below
+    }
+  }
 
   if (!res.ok) {
     const text = await res.text();
